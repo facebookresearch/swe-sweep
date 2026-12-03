@@ -147,7 +147,7 @@ sweep info path/to/graded-solutions --json
             Parth Thakkar and Chao Beyond Zhou and Pengcheng Yin and
             Rui Hou and Ofir Press and John Yang},
   year   = {2026},
-  note   = {Preprint}
+  note   = {arXiv:2611.35250}
 }
 ```
 
