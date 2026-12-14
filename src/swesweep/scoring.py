@@ -84,7 +84,10 @@ def score_paths(roots: Sequence[Path]) -> dict[str, Any]:
     tasks: list[dict[str, Any]] = []
     for name in sorted(per_task):
         trials = per_task[name]
-        n_subtasks = int(trials[0]["n_subtasks"])
+        totals = [int(trial["n_subtasks"]) for trial in trials]
+        if any(total <= 0 for total in totals):
+            raise ValueError(f"{name}: graded trial has n_subtasks <= 0 ({totals}); cannot aggregate denominator")
+        n_subtasks = totals[0]
         resolved = [int(trial["n_resolved"]) for trial in trials]
         counted = [value if trial["visible_ok"] >= 1 else 0 for value, trial in zip(resolved, trials, strict=True)]
         tasks.append(

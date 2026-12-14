@@ -112,18 +112,26 @@ class CargoSnapshotSuite(ReproductionSuite):
             log("cargo test %s rc=%d" % (module or target, r.returncode))
             log(r.stdout[-2000:])
             seen = 0
+            target_failed = False
             for line in r.stdout.splitlines():
                 m = _CARGO_RESULT_RE.match(line)
                 if m:
                     seen += 1
-                    outcomes[m.group(1)] = _CARGO_STATUS[m.group(2)]
-            # rc != 0 with no case reported means it never got to running: a compile
-            # error, or a panic that took the harness with it.
-            if r.returncode != 0 and seen == 0:
+                    status = _CARGO_STATUS[m.group(2)]
+                    outcomes[m.group(1)] = status
+                    if status in ("failed", "error"):
+                        target_failed = True
+            # rc != 0 with no failing/erroring case reported means a compile error,
+            # or a crash/abort that terminated the harness without reporting a
+            # failing test.
+            label = target or module or crate or "<suite>"
+            if r.returncode != 0 and not target_failed:
                 error = True
+                outcomes[label + ("::<build>" if seen == 0 else "::<runner>")] = "error"
             # A filter that matches nothing is not a pass either — the patch names a
             # module the crate does not have, so nothing was graded.
             if seen == 0 and r.returncode == 0:
                 error = True
-        n = len([o for o in outcomes.values() if o != "skipped"])
+                outcomes[label + "::<empty>"] = "error"
+        n = len([o for o in outcomes.values() if o not in ("skipped", "error")])
         return outcomes, n, error, False
