@@ -196,12 +196,20 @@ class CargoSuite(ReproductionSuite):
                 return {}, 0, False, True
             log("cargo test whole workspace rc=%d" % r.returncode)
             log(r.stdout[-2000:])
+            any_failed = False
             for line in r.stdout.splitlines():
                 m = _CARGO_RESULT_RE.match(line)
                 if m:
-                    outcomes[m.group(1)] = _CARGO_STATUS[m.group(2)]
-            n = len([o for o in outcomes.values() if o != "skipped"])
-            return outcomes, n, r.returncode != 0 and not outcomes, False
+                    status = _CARGO_STATUS[m.group(2)]
+                    outcomes[m.group(1)] = status
+                    if status in ("failed", "error"):
+                        any_failed = True
+            if r.returncode != 0 and not any_failed:
+                error = True
+                if outcomes:
+                    outcomes["<workspace>::<runner>"] = "error"
+            n = len([o for o in outcomes.values() if o not in ("skipped", "error")])
+            return outcomes, n, error, False
         for crate, target in files:
             selected = ["cargo", "test"] + self.target_cmd(crate, target, names)
             unfiltered = ["cargo", "test"] + self.target_cmd(crate, target, [])
@@ -225,19 +233,26 @@ class CargoSuite(ReproductionSuite):
                 log(r.stdout[-2000:])
                 seen = 0
                 found = {}
+                target_failed = False
                 for line in r.stdout.splitlines():
                     m = _CARGO_RESULT_RE.match(line)
                     if m:
                         seen += 1
-                        found[target + "::" + m.group(1)] = _CARGO_STATUS[m.group(2)]
-                # rc!=0 with no case reported = it never got to running: a compile error,
-                # or a panic that took the harness with it. Retrying unfiltered would not
-                # help and would only pay for the same compile twice.
-                if r.returncode != 0 and seen == 0:
+                        status = _CARGO_STATUS[m.group(2)]
+                        found[target + "::" + m.group(1)] = status
+                        if status in ("failed", "error"):
+                            target_failed = True
+                # rc!=0 with no failing/erroring case reported = a compile error,
+                # or a crash/abort that terminated the harness without reporting a
+                # failing test. Retrying unfiltered would not help and would only
+                # pay for the same compile/crash twice.
+                if r.returncode != 0 and not target_failed:
                     error = True
+                    outcomes.update(found)
+                    outcomes[target + ("::<build>" if seen == 0 else "::<runner>")] = "error"
                     break
                 if seen:
                     outcomes.update(found)
                     break
-        n = len([o for o in outcomes.values() if o != "skipped"])
+        n = len([o for o in outcomes.values() if o not in ("skipped", "error")])
         return outcomes, n, error, False
