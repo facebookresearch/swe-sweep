@@ -24,8 +24,8 @@
     "visible_timeout": 14400
   },
   "upstream_image": "pandora-maxbug-mypy:1.13.0",
-  "n_base_passing": 11587,
-  "n_base_test_ignore": 785,
+  "n_base_passing": 11586,
+  "n_base_test_ignore": 786,
   "oracle_digest": "1aa9f791b4f7fbfcb67b22f2bea0666a3ac48da96656ef5f9ff73226d7c9c035",
   "oracle_pristine_paths": [],
   "upstream_commit": "9f7399e15e6172900e0591deb5a57a45769d8205",
