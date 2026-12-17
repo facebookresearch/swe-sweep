@@ -5,7 +5,8 @@
     "paths": "autotest",
     "test_dirs": [
       "autotest"
-    ]
+    ],
+    "visible_timeout": 10800
   },
   "upstream_image": "pandora-maxbug-gdal:3.6.2",
   "n_base_passing": 7853,
